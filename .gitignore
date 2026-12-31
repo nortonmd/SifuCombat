@@ -1,0 +1,12 @@
+# Private source media, working notes and unused artwork
+/originals/
+/images/
+/characters/poses/
+/characters/character-prompts.md
+/backgrounds/README.md
+/weapons/README.md
+/HANDOFF.md
+
+# Local distribution and Finder metadata
+/SifuKombat.zip
+.DS_Store

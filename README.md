@@ -1,0 +1,38 @@
+# Sifu Kombat
+
+[Play Sifu Kombat](https://nortonmd.github.io/SifuCombat/) in a desktop browser with a keyboard.
+
+To play offline, download the repository as a ZIP, extract the entire folder, and open `index.html`. Keep the game files, fonts, and artwork together.
+
+## Set up a match
+
+1. Pick a portrait under **Your fighter**.
+2. Choose **Opponent** to pick another portrait, or use **Random CPU** to draw an opponent.
+3. For armed combat, turn on **Weapons**. Pick a weapon or select **Random weapon**. The computer draws its own weapon. Random choices for weapons are made when a match starts and last through all its rounds.
+4. Choose Easy, Normal, or Hard and press **Fight**.
+
+## Controls
+
+| Key | Action |
+| --- | --- |
+| Left / Right | Move |
+| Up | Jump |
+| Down | Crouch |
+| Space | Punch or strike with your weapon |
+| Shift + Space | Kick |
+| Shift twice quickly | Block. Hold the second press to keep blocking. |
+| Esc | Pause or resume |
+
+Tap Space for each strike. Crouch under high attacks or jump over kicks. A successful block prevents damage and pushes the fighters apart.
+
+## Scoring
+
+The first fighter to win two rounds wins the match. Win a round by knockout or by having more health after 60 seconds. A draw awards neither fighter a point. After a match, choose **Rematch** or **Fighter select**.
+
+## Files
+
+- `index.html` and `style.css` define the menus, match display, and controls.
+- `game.js` handles the computer opponent, input, scoring, sound effects, and game loop.
+- `fighters.js` contains the roster, weapon definitions, and animated poses.
+- `characters`, `weapons`, and `backgrounds` hold the artwork.
+- `fonts` includes the typefaces and their license files.

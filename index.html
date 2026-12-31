@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sifu Kombat</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <svg
+      style="position: absolute; width: 0; height: 0"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <symbol id="gate" viewBox="0 0 48 48">
+        <path
+          fill="currentColor"
+          stroke="none"
+          d="M1 4Q24 10 47 4L43 11Q24 15 5 11Z M5 15H43V19H40V22H35L38 44H31L29 22H19L17 44H10L13 22H8V19H5Z M12 11H18V16H12Z M30 11H36V16H30Z M22 11H26V16H22Z"
+        />
+      </symbol>
+      <symbol id="keyboard" viewBox="0 0 24 24">
+        <rect x="1.5" y="5" width="21" height="14" rx="2" />
+        <path
+          d="M5 9h.1M8.5 9h.1M12 9h.1M15.5 9h.1M19 9h.1M5 12h.1M8.5 12h.1M12 12h.1M15.5 12h.1M19 12h.1M8 15.2h8"
+        />
+      </symbol>
+      <symbol id="vol" viewBox="0 0 24 24">
+        <path d="M11 4 5.5 9H2v6h3.5l5.5 5zM15 8q4 4 0 8M18 5q7 7 0 14" />
+      </symbol>
+      <symbol id="muted" viewBox="0 0 24 24"><path d="M11 4 5.5 9H2v6h3.5l5.5 5zM16 9l6 6m0-6-6 6" /></symbol>
+      <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5" /></symbol>
+      <symbol id="shuffle" viewBox="0 0 24 24">
+        <path d="M3 6h3q2 0 3.5 2.5M3 18h3q2 0 4-3l4-6q2-3 4-3h3m-3-3 3 3-3 3m-4 6q2 3 4 3h3m-3-3 3 3-3 3" />
+      </symbol>
+      <symbol id="blades" viewBox="0 0 24 24">
+        <path
+          d="m3 3 4 1 12 12-3 3L4 7zM14.5 20.5l6-6m-3 3 4 4M10 13l-5 5m-2-3 6 6m-3-3-3.5 3.5M14 8l4-4 3-1-1 4-4 4"
+        />
+      </symbol>
+      <symbol id="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></symbol>
+      <symbol id="pauseIcon" viewBox="0 0 24 24"><path d="M7 5v14m10-14v14" stroke-width="4" /></symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5" /></symbol>
+      <symbol id="cpu" viewBox="0 0 24 24">
+        <rect x="5" y="5" width="14" height="14" rx="2" />
+        <path d="M9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3" />
+      </symbol>
+    </svg>
+    <header>
+      <div class="logo">
+        <svg><use href="#gate" /></svg><strong>SIFU <em>KOMBAT</em></strong>
+      </div>
+      <nav>
+        <button id="guide" title="Keyboard controls" aria-label="Controls">
+          <svg><use href="#keyboard" /></svg><span>Controls</span>
+        </button>
+        <button id="audio" aria-label="Mute sound" title="Mute sound">
+          <svg><use href="#vol" /></svg>
+        </button>
+        <button id="full" title="Toggle fullscreen" aria-label="Toggle fullscreen">
+          <svg><use href="#expand" /></svg>
+        </button>
+        <button id="pause" hidden aria-label="Pause game" title="Pause (Esc)">
+          <svg><use href="#pauseIcon" /></svg>
+        </button>
+      </nav>
+    </header>
+    <main id="select">
+      <section id="versus" aria-label="Match preview">
+        <div class="room"></div>
+        <div class="wash"></div>
+        <canvas id="ink" aria-hidden="true"></canvas>
+        <div class="preview" id="left"></div>
+        <div class="preview" id="right"></div>
+        <div class="shadow"></div>
+        <div id="vs" aria-hidden="true">
+          <canvas id="ring" width="500" height="500"></canvas><span>VS</span>
+        </div>
+        <button class="fighterName p1" id="hero0" title="Edit your fighter">
+          <span class="badge">P1</span><strong></strong>
+        </button>
+        <button class="fighterName cpu" id="hero1" title="Edit CPU opponent">
+          <strong></strong><span class="badge">CPU</span>
+        </button>
+      </section>
+      <section id="picker" aria-label="Fighter selection">
+        <div class="tools">
+          <h1 id="choose">Select fighter</h1>
+          <div class="rule"></div>
+          <div class="tabs">
+            <button id="playerTab" aria-pressed="true">Your fighter</button
+            ><button id="cpuTab" aria-pressed="false">Opponent</button>
+          </div>
+          <button id="randomCPU" class="minor">
+            <svg><use href="#shuffle" /></svg>Random CPU
+          </button>
+        </div>
+        <div id="roster"></div>
+      </section>
+      <footer>
+        <div id="equipment">
+          <button id="weapons" role="switch" aria-checked="false">
+            <svg><use href="#blades" /></svg>Weapons <span class="switch"></span>
+          </button>
+          <button id="weaponChoice" hidden></button>
+        </div>
+        <button class="primary" id="fight">
+          Fight
+          <svg>
+            <use href="#chev" />
+            <use x="8" href="#chev" />
+          </svg>
+        </button>
+        <div id="level">
+          <div>
+            <svg><use href="#cpu" /></svg>CPU Level
+          </div>
+          <div class="levels">
+            <button aria-label="Decrease difficulty" id="easier">
+              <svg><use href="#chev" /></svg></button
+            ><strong id="difficulty">Normal</strong
+            ><button aria-label="Increase difficulty" id="harder">
+              <svg><use href="#chev" /></svg>
+            </button>
+          </div>
+        </div>
+      </footer>
+    </main>
+    <main id="play" hidden>
+      <div id="screen">
+        <canvas id="game" width="1600" height="900" aria-label="Training Hall fight"></canvas>
+        <section id="hud">
+          <div class="meter p1" id="meter0">
+            <div class="current">
+              <span class="badge">P1</span><strong></strong><span class="score"></span>
+            </div>
+            <div class="track"><i></i><b></b></div>
+            <div class="loadout"></div>
+          </div>
+          <div id="timer"><b>60</b><small>ROUND 1</small></div>
+          <div class="meter cpu" id="meter1">
+            <div class="current">
+              <span class="badge">CPU</span><strong></strong><span class="score"></span>
+            </div>
+            <div class="track"><i></i><b></b></div>
+            <div class="loadout"></div>
+          </div>
+        </section>
+        <div id="callout" hidden></div>
+      </div>
+      <div id="keys"></div>
+    </main>
+    <dialog id="popup" aria-labelledby="dialogTitle">
+      <button id="dismiss" aria-label="Close">
+        <svg><use href="#close" /></svg>
+      </button>
+      <div id="dialogContent"></div>
+    </dialog>
+    <script src="fighters.js"></script>
+    <script src="game.js"></script>
+  </body>
+</html>
