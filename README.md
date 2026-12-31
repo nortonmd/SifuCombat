@@ -25,9 +25,12 @@ To play offline, download the repository as a ZIP, extract the entire folder, an
 | R twice | Roundhouse kick. Aim high for extra damage. |
 | F twice | Fireball. Launch a projectile toward the opponent. |
 | J twice | Forward flip. Close the distance or vault over a nearby opponent. |
+| B twice | Triple barrel roll. Roll toward the opponent and hit once per rotation for up to three hits. |
+| M twice | Flame breath. Breathe fire at medium range for up to three hits. |
+| L twice | Eye lasers. Fire twin beams across the arena for one hit. |
 | Esc | Pause or resume |
 
-Tap Space for each strike. Crouch under high attacks or jump over kicks. A successful block prevents damage and pushes the fighters apart.
+Tap Space for each strike. Crouch under high attacks, including flame breath and eye lasers, or jump over kicks. A successful block prevents damage and pushes the fighters apart.
 
 For a special move, tap the same letter twice within 300 milliseconds while on the ground. These moves work with or without weapons. Your fighter puts their weapon away for the move and draws it again afterward.
 

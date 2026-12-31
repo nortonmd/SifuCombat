@@ -7,6 +7,9 @@ const specials = {
   roundhouse: { key: "R", label: "Roundhouse kick", duration: 0.73, reach: 265, height: 300, damage: 18 },
   fireball: { key: "F", label: "Fireball", duration: 0.74, height: 209, damage: 12 },
   flip: { key: "J", label: "Forward flip", duration: 0.98 },
+  roll: { key: "B", label: "Triple barrel roll", duration: 1.26, reach: 171, height: 125, damage: 7 },
+  flames: { key: "M", label: "Flame breath", duration: 1.12, reach: 470, height: 290, damage: 6 },
+  lasers: { key: "L", label: "Eye lasers", duration: 0.88, reach: 1280, height: 310, damage: 14 },
 };
 const specialKeys = new Map(Object.entries(specials).map(([kind, move]) => ["Key" + move.key, kind]));
 const doubleTapMs = 300;
@@ -18,14 +21,17 @@ const keys = [
   ["Shift Space", "Kick"],
   ["Shift Shift", "Block"],
   ["Esc", "Pause"],
-  ...Object.values(specials).map(({ key, label }) => [key + " " + key, label]),
+  ...Object.values(specials).map(({ key, label }) => [key + " " + key, label, "special"]),
 ];
 const caps = (k) =>
   k
     .split(" ")
     .map((t) => "<kbd>" + t + "</kbd>")
     .join(" ");
-$("keys").innerHTML = keys.map(([k, label]) => "<span>" + caps(k) + " " + label + "</span>").join("");
+const keyGroups = [keys.filter((key) => !key[2]), keys.filter((key) => key[2])];
+$("keys").innerHTML = keyGroups.map((group) =>
+  "<div>" + group.map(([k, label, type = ""]) => `<span class="${type}">${caps(k)} ${label}</span>`).join("") + "</div>"
+).join("");
 let side = 0,
   chosen = [fighters[0], fighters[1]],
   armed = false,
@@ -70,6 +76,24 @@ function fx(type) {
   }
   if (type === "ko") voice(82, 24, 0.78, 0.43);
   if (type === "jump") voice(105, 268, 0.23, 0.065, "triangle");
+  if (type === "lasers") {
+    voice(1850, 240, 0.36, 0.09, "triangle");
+    voice(920, 95, 0.39, 0.08);
+  }
+  if (type === "flames") {
+    voice(118, 42, 0.68, 0.15, "triangle");
+    const noise = sound.createBuffer(1, Math.ceil(sound.sampleRate * 0.68), sound.sampleRate);
+    const samples = noise.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) {
+      samples[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / samples.length) * 0.23;
+    }
+    const source = sound.createBufferSource(), filter = sound.createBiquadFilter();
+    source.buffer = noise;
+    filter.frequency.setValueAtTime(1600, now);
+    filter.frequency.exponentialRampToValueAtTime(360, now + 0.68);
+    source.connect(filter).connect(sound.destination);
+    source.start(now);
+  }
   if (type === "hit" || type === "swing" || type === "ko") {
     const n = sound.createBuffer(1, Math.ceil(sound.sampleRate * 0.2), sound.sampleRate),
       data = n.getChannelData(0);
@@ -314,9 +338,9 @@ $("guide").onclick = () => {
   resetInput();
   dialog(
     "Controls",
-    keys
-      .map(([k, l]) => '<div class="keyrow"><span>' + l + "</span><div>" + caps(k) + "</div></div>")
-      .join("") +
+    '<div class="controlGroups">' + keyGroups.map((group) => "<div>" + group
+      .map(([k, label, type = ""]) => `<div class="keyrow ${type}"><span>${label}</span><div>${caps(k)}</div></div>`)
+      .join("") + "</div>").join("") + "</div>" +
       '<p>Double-tap a letter on the ground for a special move. Double-tap Shift to block and hold the second tap to keep guarding.</p><p>Win two rounds by knockout or by having more health when time runs out.</p><button class="primary" id="ok">' +
       (active ? "Resume" : "Got it") +
       "</button>",
@@ -638,7 +662,7 @@ function ai(f, other, dt) {
     f.move = dist > range - 26 ? 1 : dist < 144 ? -0.8 : 0;
     if (!f.stun && !f.action) {
       if (danger && random() < [0.16, 0.38, 0.6][level]) {
-        if (!incoming && ["punch", "roundhouse"].includes(other.action) && random() < 0.4) f.dodge = 0.29;
+        if (!incoming && ["punch", "roundhouse", "flames", "lasers"].includes(other.action) && random() < 0.4) f.dodge = 0.29;
         else f.defend = 0.3;
       } else if (f.cool <= 0 && f.defend <= 0 && dist < Math.max(238, range - 9)) {
         const canKick = dist < reach(f, "kick");
@@ -665,7 +689,24 @@ function moveFighter(f, motion, dt) {
   const ducking = f.action === "sweep" || (lower && !f.y && !f.action && !f.stun && !f.guard);
   f.duck = clamp(f.duck + (ducking ? 1 : -1) * dt * 9, 0, 1);
   if (f.action) {
+    const previous = f.progress;
     f.progress += dt / f.duration;
+    if (f.action === "flames") {
+      if (previous < 0.17 && f.progress >= 0.17) fx("flames");
+      if ((previous < 0.43 && f.progress >= 0.43) || (previous < 0.64 && f.progress >= 0.64)) {
+        f.connected = false;
+      }
+    }
+    if (f.action === "lasers" && previous < 0.3 && f.progress >= 0.3) fx("lasers");
+    if (f.action === "roll") {
+      // Distance, hit resets and the drawn rotation all use the same clock.
+      const from = rollTurns(previous), to = rollTurns(f.progress);
+      f.x += f.face * 210 * (to - from);
+      if (Math.floor(to) !== Math.floor(from) && to < 3) {
+        f.connected = false;
+        fx("swing");
+      }
+    }
     if (f.action === "fireball" && !f.connected && f.progress >= 0.4) {
       f.connected = true;
       fireballs.push({ x: f.x + f.face * 135, face: f.face, age: 0 });
@@ -692,21 +733,39 @@ function moveFighter(f, motion, dt) {
   }
   f.x = clamp(f.x, 124, 1156);
 }
+// The drawn stream and its damage share the same tip, including the wind-up and fade.
+function streamReach(f) {
+  const p = f.progress;
+  if (f.action === "flames") return specials.flames.reach * ease(0.17, 0.34, p) * (1 - ease(0.75, 0.87, p));
+  if (f.action === "lasers" && p >= 0.3 && p < 0.64) return specials.lasers.reach;
+  return 0;
+}
 function resolveHit(f, g) {
   if (!f.action || f.connected || g.health <= 0 || f.health <= 0) return;
   if (f.action === "fireball" || f.action === "flip") return;
-  // Only the forward pass can connect. The whip takes longer to uncoil.
-  if (flexibleStrike(f)) {
+  let range = reach(f, f.action);
+  if (f.action === "flames" || f.action === "lasers") {
+    range = streamReach(f);
+    if (!range) return;
+  } else if (f.action === "roll") {
+    const turn = rollTurns(f.progress) % 1;
+    if (turn < 0.12 || turn > 0.85) return;
+  } else if (flexibleStrike(f)) {
+    // Only the forward pass can connect. The whip takes longer to uncoil.
     const contact = f.weapon.id === 3 ? 0.39 : 0.43;
     if (f.progress < contact || f.progress > contact + 0.08) return;
   } else if (f.progress < 0.37 || f.progress > 0.56) return;
   const dist = (g.x - f.x) * f.face;
   const height = f.y + (specials[f.action]?.height ?? (f.action === "punch" ? 275 : 205));
-  if (dist < 0 || dist > reach(f, f.action) || !atHeight(g, height)) return;
+  if (dist < 0 || dist > range || !atHeight(g, height)) return;
   f.connected = true;
   impact(f, g, f.action, height, f.face);
 }
 function atHeight(f, height) {
+  if (f.action === "roll") {
+    const turns = rollTurns(f.progress);
+    if (turns > 0 && turns < 3) return height >= 36 && height <= 260;
+  }
   return height <= f.y + 350 - f.duck * 110 && height >= f.y + 36;
 }
 function moveFireballs(dt, player, opponent) {
@@ -726,8 +785,8 @@ function impact(f, g, kind, height, face) {
   const guard = g.guard;
   const amount = specials[kind]?.damage ?? (weapon ? 15 : punch ? 11 : 14);
   if (!guard) g.health = Math.max(0, g.health - amount);
-  g.vx = face * (guard ? 140 : weapon ? 455 : punch ? 304 : 407);
-  if (kind !== "fireball") f.vx = -face * (guard ? 127 : 51);
+  g.vx = face * (guard ? 140 : kind === "flames" ? 125 : weapon ? 455 : punch ? 304 : 407);
+  if (kind !== "fireball" && kind !== "flames" && kind !== "lasers") f.vx = -face * (guard ? 127 : 51);
   if (!guard) {
     g.stun = punch && !weapon ? 0.2 : 0.25;
     g.flash = 0.115;
@@ -899,15 +958,23 @@ function draw() {
   c.fillStyle = "#10091732";
   c.fillRect(-4, -4, 1288, 728);
   for (const f of [pair[1], pair[0]]) {
+    let tip = streamReach(f);
+    if (tip) {
+      const target = pair[1], distance = (target.x - f.x) * f.face;
+      if (distance > 0 && distance <= tip && atHeight(target, specials[f.action].height)) {
+        // Follow the head and shoulders as they move back on contact.
+        tip = distance + (target.guard ? -65 : 62 * recoil(target) - 10);
+      }
+    }
     if (f.flash > 0) {
       flashCtx.setTransform(canvas.width / 1280, 0, 0, canvas.height / 720, 0, 0);
       flashCtx.clearRect(0, 0, 1280, 720);
-      drawFighter(flashCtx, f);
+      drawFighter(flashCtx, f, tip);
       c.save();
       c.filter = "brightness(1.65)";
       c.drawImage(flashLayer, 0, 0, 1280, 720);
       c.restore();
-    } else drawFighter(c, f);
+    } else drawFighter(c, f, tip);
   }
   const player = pair[0];
   if (player.action === "fireball" && !player.connected) {

@@ -104,6 +104,7 @@ footer,
 #level > div,
 .current,
 #keys,
+#keys > div,
 #keys span {
   display: flex;
   align-items: center;
@@ -680,11 +681,18 @@ dialog.gear {
 }
 dialog.controls {
   padding-block: 24px;
+  width: min(760px, 94vw);
+}
+.controlGroups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(265px, 100%), 1fr));
+  column-gap: 36px;
 }
 .controls .keyrow {
   min-height: clamp(32px, 4.6vh, 44px);
 }
-.controls .keyrow:nth-last-of-type(-n + 4) {
+.controls .special,
+#keys .special {
   color: #ffcd83;
 }
 kbd {
@@ -700,7 +708,7 @@ kbd {
   min-width: 26px;
 }
 #play {
-  --key-height: 46px;
+  --key-height: 68px;
   height: calc(100svh - var(--header));
   display: flex;
   flex-direction: column;
@@ -819,36 +827,26 @@ kbd {
   color: #ff563d;
 }
 #keys {
+  flex-direction: column;
   justify-content: center;
-  gap: 1vw;
-  font: 700 clamp(12px, 1vw, 17px) Cond;
+  gap: 7px;
+  font: 700 clamp(12px, 1.1vw, 16px) Cond;
   text-transform: uppercase;
   color: #c5c6cb;
   height: var(--key-height);
   flex-shrink: 0;
 }
+#keys > div {
+  gap: 1.5vw;
+}
 #keys span {
   gap: 0.32em;
   white-space: nowrap;
-}
-#keys span:nth-last-child(-n + 4) {
-  color: #ffcd83;
 }
 #keys kbd {
   font-size: 1em;
   min-width: 1.55em;
   padding: 2px 0.36em;
-}
-@media (min-width: 701px) and (max-width: 1279px) {
-  #play {
-    --key-height: 68px;
-  }
-  #keys {
-    flex-wrap: wrap;
-    align-content: center;
-    max-width: 740px;
-    gap: 8px 14px;
-  }
 }
 #callout {
   position: absolute;
@@ -913,13 +911,25 @@ kbd {
     width: 20px;
     height: 20px;
   }
-  #keys {
-    gap: 1vw;
+  #keys > div {
+    gap: 0.7vw;
   }
   #keys kbd {
-    font-size: 12px;
-    padding: 2px 4px;
-    min-width: 18px;
+    font-size: 11px;
+    padding: 2px 3px;
+    min-width: 15px;
+  }
+}
+@media (max-width: 780px) {
+  #keys {
+    font-size: 11px;
+  }
+  #keys span {
+    gap: 2px;
+  }
+  #keys kbd {
+    min-width: 14px;
+    padding-inline: 2px;
   }
 }
 @media (max-width: 700px) {

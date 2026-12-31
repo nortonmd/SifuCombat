@@ -1,4 +1,21 @@
 "use strict";
+// Left eye, right eye and mouth relative to the portrait center at a head height of 200.
+const facePoints = {
+  Sifu: [12, 2, 55, -3, 33, 52],
+  Norton: [10, 4, 50, 2, 30, 51],
+  Simu: [27, 15, 66, 12, 46, 59],
+  Banks: [40, 4, 66, 5, 55, 54],
+  Montgomery: [12, 6, 60, 2, 36, 59],
+  Clarke: [11, 5, 59, 2, 35, 58],
+  Armstrong: [4, 4, 48, 3, 27, 51],
+  Bullock: [6, 15, 59, 7, 39, 71],
+  Chong: [18, 13, 62, 9, 46, 73],
+  Guzman: [9, 10, 55, 6, 36, 65],
+  Lincoln: [16, 6, 59, 3, 38, 64],
+  Frisby: [42, -4, 72, -2, 60, 51],
+  Peter: [34, 13, 76, 5, 57, 59],
+  Best: [37, 21, 72, 19, 49, 77],
+};
 // Portrait center and head height in the 1024 x 1536 roster art.
 // The last columns describe the costume, skin palette, and optional hair outline.
 const fighters = [
@@ -73,6 +90,11 @@ function ease(start, end, p) {
   return t * t * (3 - 2 * t);
 }
 
+// Reserve the start and end of the move for tucking and standing back up.
+function rollTurns(p) {
+  return 3 * clamp((p - 0.08) / 0.84, 0, 1);
+}
+
 function flexibleStrike(f) {
   return f.action === "punch" && (f.weapon?.id === 3 || f.weapon?.id === 10);
 }
@@ -135,13 +157,93 @@ const skin = [
 ];
 const black = ["#1c2230", "#09090f", "#414c62"],
   white = ["#fbf6ee", "#b9b8c2", "#ffffff"];
+
+function flare(c, x, y, radius, color) {
+  if (radius <= 0) return;
+  const glow = c.createRadialGradient(x, y, 0, x, y, radius);
+  glow.addColorStop(0, "#ffffed");
+  glow.addColorStop(0.24, color);
+  glow.addColorStop(1, color + "00");
+  c.fillStyle = glow;
+  c.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+}
+
+function drawBreath(c, length, p) {
+  if (length <= 0) return;
+  const width = Math.min(62, 7 + length * 0.19);
+  const pulse = Math.sin(52 * p);
+  c.save();
+  c.shadowColor = "#ff4b06";
+  c.shadowBlur = 16;
+  // Layer moving tongues of fire around the white-hot center.
+  for (const [color, span] of [["#e52a0d", 1], ["#ff8a09", 0.89], ["#ffde37", 0.71], ["#fffdd3", 0.49]]) {
+    const w = width * span;
+    const l = length * span;
+    c.fillStyle = color;
+    c.beginPath();
+    c.moveTo(0, -4);
+    for (let i = 1; i <= 14; i++) {
+      const t = i / 14;
+      c.lineTo(t * l * 0.75, -4 - w * t * (0.7 + 0.21 * Math.sin(19 * t - p * 58 + span * 4)));
+    }
+    for (let i = 0; i <= 8; i++) {
+      const t = i / 8;
+      const tip = i % 2 === 0 ? 1 - 0.28 * Math.abs(2 * t - 1) : 0.53;
+      const x = l * (tip + 0.04 * Math.sin(i * 3 + p * 71));
+      const y = w * (2 * t - 1 + 0.12 * Math.sin(i + p * 46));
+      c.quadraticCurveTo(x - 0.06 * l, y - w * 0.26, x, y);
+    }
+    c.quadraticCurveTo(l * 0.44, w * (0.4 + pulse * 0.24), 0, 4);
+    c.fill();
+    c.shadowBlur = 0;
+  }
+  for (let i = 0; i < 24; i++) {
+    const t = (i * 0.618 + p * 3) % 1;
+    const x = length * t, y = width * t * (1.24 * Math.sin(17 * i) - t * 0.45);
+    c.strokeStyle = i % 3 ? "#ffc945" : "#ff6516";
+    c.lineWidth = 3 * (1 - t) + 1;
+    c.beginPath();
+    c.moveTo(x, y);
+    c.lineTo(x + 12 * t, y - 6 * t);
+    c.stroke();
+  }
+  flare(c, 2, 0, 13 + pulse * 2, "#ff8115");
+  c.restore();
+}
+
+function drawEyeBeam(c, x, y, end, side, p) {
+  const charge = ease(0.04, 0.3, p) * (1 - ease(0.61, 0.78, p));
+  if (charge <= 0) return;
+  if (end > x) {
+    const offset = side * Math.min(13, (end - x) * 0.18);
+    c.beginPath();
+    c.moveTo(x, y);
+    c.lineTo(end, y + offset);
+    for (const [color, width] of [["#ff005548", 17], ["#ff003c", 7], ["#fff8ec", 2.6]]) {
+      c.strokeStyle = color;
+      c.lineWidth = width * (1 + 0.12 * Math.sin(p * 110));
+      c.stroke();
+    }
+    flare(c, end, y + offset, 19, "#ff133f");
+  }
+  flare(c, x, y, charge * 14, "#ff1239");
+}
+
 // Local joint coordinates let both sides share the same choreography.
-function drawFighter(c, f) {
+function recoil(f) {
+  return f.stun > 0 ? Math.sin(Math.min(1, f.stun / 0.26) * PI) : 0;
+}
+
+function drawFighter(c, f, tip = 0) {
   const { person: a, face, x, y, action, progress: p } = f;
   const sweep = action === "sweep", high = action === "roundhouse",
-    casting = action === "fireball", flip = action === "flip";
-  const w = sweep || high || casting || flip ? null : f.weapon;
-  const tuck = flip ? ease(0.02, 0.3, p) * (1 - ease(0.68, 0.94, p)) : 0;
+    casting = action === "fireball", flip = action === "flip", roll = action === "roll";
+  const breathing = action === "flames", lasers = action === "lasers";
+  const w = sweep || high || casting || flip || roll || breathing || lasers ? null : f.weapon;
+  const brace = breathing || lasers ? ease(0, 0.2, p) * (1 - ease(0.78, 1, p)) : 0;
+  const lean = brace * (breathing ? 0.22 : 0.09);
+  const tuck = roll ? ease(0, 0.08, p) * (1 - ease(0.92, 1, p))
+    : flip ? ease(0.02, 0.3, p) * (1 - ease(0.68, 0.94, p)) : 0;
   const pivot = sweep || high ? ease(0, 0.28, p) * (1 - ease(0.59, 1, p)) : 0;
   const snap = sweep || high ? ease(0.19, 0.41, p) * (1 - ease(0.53, 0.83, p)) : 0;
   const cast = casting ? ease(0.23, 0.4, p) * (1 - ease(0.55, 1, p)) : 0;
@@ -247,7 +349,7 @@ function drawFighter(c, f) {
   const walk = f.moving ? Math.sin(f.step) : 0;
   const sway = Math.sin(f.time * 3) * 3;
   const swing = flexibleStrike(f) ? swingPose(w.id === 3, p, sway) : null;
-  const hit = f.stun > 0 ? Math.sin(Math.min(1, f.stun / 0.26) * PI) : 0;
+  const hit = recoil(f);
   const down = f.down;
   const pole = w?.shaft != null ? polePose(w, guard, punch, ext, load, sway, hit) : null;
   const dx = ext * (kick ? 6 : 21) - load * 9 - 15 * hit + 21 * pivot + 15 * cast;
@@ -265,7 +367,24 @@ function drawFighter(c, f) {
     c.rotate(-down * 1.49);
   }
   c.translate(0, -150);
-  if (flip) {
+  if (roll) {
+    // Rotate around the tucked body's center just above the floor.
+    const spin = rollTurns(p) * 2 * PI;
+    c.translate(0, 14 * tuck);
+    c.save();
+    c.globalAlpha = tuck;
+    poly("#ffd37b99", "M-35 132Q-112 143-210 116Q-121 156 36 134Z");
+    poly("#fff3cc", "M-15 133Q-127 129-187 75Q-136 135-15 133Z");
+    c.rotate(spin);
+    for (const angle of [0, PI]) {
+      c.rotate(angle);
+      poly("#ffd36cbb", "M-127 33A132 132 0 0 1 86-99Q-97-203-127 33Z");
+      poly("#fff8da", "M-128-11Q-112-96-34-123Q-114-102-128-11Z");
+    }
+    c.restore();
+    c.rotate(spin);
+    c.translate(-48 * tuck, 74 * tuck);
+  } else if (flip) {
     c.translate(0, -36);
     c.rotate(2 * PI * ease(0.06, 0.94, p));
     c.translate(0, 36);
@@ -290,7 +409,10 @@ function drawFighter(c, f) {
       140 - Math.max(0, s * Math.cos(f.step)) * Math.abs(walk) * 23 - hop * (front ? 62 : 31),
     ];
     let knee = hinge([dx + 19 * s, dy], foot, 81, -s);
-    if (flip) {
+    if (roll) {
+      knee = [mix(knee[0], 95 + s * 19, tuck), mix(knee[1], -51 + s * 12, tuck)];
+      foot = [mix(foot[0], 8 + s * 17, tuck), mix(foot[1], 9 + s * 7, tuck)];
+    } else if (flip) {
       knee = [mix(knee[0], 50 + s * 26, tuck), mix(knee[1], -61 + s * 12, tuck)];
       foot = [mix(foot[0], -38 + s * 30, tuck), mix(foot[1], 24 + s * 7, tuck)];
     } else if (sweep && !front) {
@@ -354,7 +476,7 @@ function drawFighter(c, f) {
   leg(!sweep);
   c.translate(...hip);
   c.rotate((kick ? -0.31 : 0.13) * ext + 0.16 * crouch - 0.28 * hit - 0.07 * guard
-    - (sweep ? 0.68 : 0.53) * pivot + 0.41 * tuck + 0.14 * cast);
+    - (sweep ? 0.68 : 0.53) * pivot + (roll ? 0.68 : 0.41) * tuck + 0.14 * cast + lean);
   function fist() {
     poly(
       base,
@@ -439,9 +561,11 @@ function drawFighter(c, f) {
     if (guard) {
       hand = front ? [64, -171] : [37, -151];
     }
-    if (casting) {
+    if (breathing || lasers) {
+      hand = [mix(hand[0], front ? 76 : -74, brace), mix(hand[1], front ? -55 : -24, brace)];
+    } else if (casting) {
       hand = front ? [49 + cast * 81, -94] : [29 + cast * 59, -42];
-    } else if (flip) {
+    } else if (flip || roll) {
       hand = [mix(hand[0], front ? 53 : 17, tuck), mix(hand[1], -41, tuck)];
     } else if (sweep || high) {
       const target = front ? [88, -135] : sweep ? [-105, 6] : [-115, -63];
@@ -460,7 +584,7 @@ function drawFighter(c, f) {
       hand[1] += hit * 30;
     }
     let elbow = hinge(shoulder, hand, 67, front ? 1 : -1);
-    if (!front && !casting && !flip) {
+    if (!front && !casting && !flip && !roll) {
       elbow = pole
         ? [hand[0] * 0.64 - 52, -53 + (hand[1] + 83) * 0.35]
         : [-80 + guard * 70 - ext * 8, -62 - guard * 20];
@@ -575,7 +699,8 @@ function drawFighter(c, f) {
   // Cut at the jaw line to retain each painted face and hairstyle.
   c.save();
   c.translate(5, -175);
-  c.rotate(hit * -0.15 + crouch * 0.09);
+  c.rotate(hit * -0.15 + crouch * 0.09 - lean);
+  c.save();
   const k = 85 / a.h;
   c.scale(k, k);
   c.translate(-a.x, -a.h * 0.5);
@@ -600,6 +725,19 @@ function drawFighter(c, f) {
   c.closePath();
   c.clip();
   c.drawImage(a.art, 0, 0);
+  c.restore();
+  if (breathing || lasers) {
+    const [lx, ly, rx, ry, mx, my] = facePoints[a.name];
+    const scale = 85 / 200;
+    const end = tip - dx - 5 * Math.cos(lean) - 175 * Math.sin(lean);
+    if (breathing) {
+      c.translate(mx * scale, my * scale);
+      drawBreath(c, end - mx * scale, p);
+    } else {
+      drawEyeBeam(c, lx * scale, ly * scale, end, 1, p);
+      drawEyeBeam(c, rx * scale, ry * scale, end, -1, p);
+    }
+  }
   c.restore();
   arm(false);
   if (guard && !pole) arm(true);
