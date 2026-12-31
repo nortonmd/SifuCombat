@@ -22,44 +22,111 @@ const fighters = [
   return { name, x, h, suit, tone, contour, art };
 });
 const gear = [
-  // Name, file, combat reach bonus, point of grip, visual length
+  // Name, file, combat reach bonus, front grip, visual length, optional shaft slope
   ["Nan Dao", "NanDao", 43, 0.18, 0.8, 196],
   ["Tai Chi Straight Sword", "TaiChiStraightSword", 47, 0.17, 0.72, 204],
-  ["Spear", "Spear", 72, 0.475, 0.526, 347],
+  ["Spear", "Spear", 72, 700 / 1254, 612 / 1254, 347, -0.97],
   ["3 Section Staff", "ThreeSectionStaff", 33, 0.27, 0.205, 141],
-  ["Bo Staff", "BoStaff", 63, 0.45, 0.55, 325],
-  ["Kwan Dao", "KwanDao", 66, 0.43, 0.57, 321],
+  ["Bo Staff", "BoStaff", 63, 692 / 1254, 574 / 1254, 325, -1],
+  ["Kwan Dao", "KwanDao", 66, 708 / 1254, 697 / 1254, 321, -0.84],
   ["Deer Antler Knives", "DeerAntlerKnives", 16, 0.205, 0.354, 102],
   ["Butterfly Swords", "ButterflySwords", 22, 0.115, 0.69, 137],
   ["Northern Broadsword", "NorthernBroadsword", 44, 0.15, 0.74, 194],
   ["Double Northern Broadsword", "DoubleNorthernBroadsword", 40, 0.13, 0.694, 169],
   ["9 Section Steel Whip", "NineSectionSteelWhip", 55, 0.73, 0.5, 123],
   ["Double Hook Swords", "DoubleHookSwords", 41, 0.2, 0.7, 182],
-].map(([name, file, reach, u, v, size], id) => {
+].map(([name, file, reach, u, v, size, slope], id) =>
+  weapon(id, name, file + ".png", reach, u, v, size, slope),
+);
+function weapon(id, name, file, reach, u, v, size, slope) {
   const art = new Image();
-  art.src = "weapons/" + file + ".png";
-  return { id, name, reach, u, v, size, art };
-});
+  art.src = "weapons/" + file;
+  const shaft = slope === undefined ? null : Math.atan(slope);
+  return { id, name, reach, u, v, size, art, shaft };
+}
+const drumsticks = weapon(12, "Drumsticks", "Drumsticks.svg", 18, 282 / 1254, 796 / 1254, 150);
+const guitar = weapon(13, "Electric Guitar", "ElectricGuitar.svg", 40, 606 / 1254, 648 / 1254, 249, -1);
+const armstrongGear = [drumsticks, guitar, ...gear];
 // Split paired artwork along the transparent space between the two blades.
 // The second grip and the clip paths are in the source image's pixel coordinates.
-function splitPair(index, x, y, boundary) {
+function splitPair(item, x, y, boundary) {
   const edge = "M" + boundary;
-  gear[index].pair = {
+  item.pair = {
     x,
     y,
     front: new Path2D(edge + " L1254 0 H0 V1254Z"),
     back: new Path2D(edge + " L1254 0 V1254 H0Z"),
   };
 }
-splitPair(6, 748, 903, "0 900 L330 839 527 816 635 800 655 761 570 532 590 489 597 461 875 321 1254 313");
-splitPair(7, 403, 1052, "0 1254 L273 1082 321 1010 439 803 740 500 1110 0");
-splitPair(9, 179, 1080, "0 1080 L294 890 330 842 392 836 720 656 1020 400 1254 83");
-splitPair(11, 401, 989, "26 1254 L300 1025 410 895 500 780 1254 26");
+splitPair(gear[6], 748, 903, "0 900 L330 839 527 816 635 800 655 761 570 532 590 489 597 461 875 321 1254 313");
+splitPair(gear[7], 403, 1052, "0 1254 L273 1082 321 1010 439 803 740 500 1110 0");
+splitPair(gear[9], 179, 1080, "0 1080 L294 890 330 842 392 836 720 656 1020 400 1254 83");
+splitPair(gear[11], 401, 989, "26 1254 L300 1025 410 895 500 780 1254 26");
+splitPair(drumsticks, 460, 974, "0 1254 L1254 0");
 const hall = new Image();
 hall.src = "backgrounds/TrainingHall.png";
 const PI = Math.PI,
   clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   mix = (a, b, t) => a + (b - a) * t;
+function ease(start, end, p) {
+  const t = clamp((p - start) / (end - start), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+function flexibleStrike(f) {
+  return f.action === "punch" && (f.weapon?.id === 3 || f.weapon?.id === 10);
+}
+
+// Both grips follow one rigid shaft. Draw the spear back for a thrust
+// and raise the staff and Kwan Dao for an overhead swing.
+function polePose(weapon, guard, punch, ext, load, sway, hit) {
+  const thrust = weapon.id === 2;
+  let angle = -0.56, x = 100 + sway - hit * 20, y = -130 + sway + hit * 28;
+  if (guard) {
+    angle = -1.32;
+    x = 92;
+    y = -169;
+  } else if (punch) {
+    angle = mix(angle, -0.13, ext) + load * (thrust ? 0.36 : -0.65);
+    x += ext * 12 - load * (thrust ? 36 : 19);
+    y += -ext * 10 + load * (thrust ? 40 : -54);
+  } else {
+    angle += ext * 0.26;
+    x -= ext * 6;
+    y -= ext * 8;
+  }
+  const rear = [x - 103 * Math.cos(angle), y - 103 * Math.sin(angle)];
+  return { lead: [x, y], rear, angle };
+}
+
+// The hand lifts, pulls through the strike and continues down as the links swing past it.
+function swingPose(staff, p, sway) {
+  const wind = ease(0, 0.21, p) * (1 - ease(0.21, 0.42, p));
+  const sweep = ease(0.17, 0.42, p) * (1 - ease(0.48, 0.74, p));
+  const follow = ease(0.45, 0.68, p) * (1 - ease(0.68, 1, p));
+  return {
+    hand: [
+      mix(111 + sway, staff ? 85 : 60, sweep) - 46 * wind + 22 * follow,
+      mix(-122 + sway, -139, sweep) - (staff ? 90 : 68) * wind + 43 * follow,
+    ],
+    grip: -1.02 - 1.12 * wind + 1.19 * sweep + 1.95 * follow,
+  };
+}
+
+function linkAngle(staff, i, time, p, pose) {
+  if (i === 0) return pose ? pose.grip : -1.02;
+  const idle = staff ? (i === 1 ? 1.33 : 1.81) : 1.4 + Math.sin(i * 0.56 + time * 3) * 0.32;
+  if (!pose) return idle;
+
+  // Start below the hand and turn through the back and overhead. Each
+  // successive joint lags until the chain pulls taut at the front.
+  const lag = staff ? (i - 1) * 0.065 : (i - 1) * 0.018;
+  const turn = ease(lag, 0.39 + lag * 0.65, p);
+  const drop = ease(0.43 + lag, 0.66 + lag, p);
+  const settle = ease(0.69 + lag, 1, p);
+  const angle = mix(idle - 2 * PI, -0.18 - lag, turn);
+  return mix(mix(angle, 2.24, drop), idle, settle);
+}
 const skin = [
   ["#efa56c", "#b45d37", "#ffcc8e"],
   ["#ffb67e", "#bf6546", "#ffdbab"],
@@ -70,7 +137,14 @@ const black = ["#1c2230", "#09090f", "#414c62"],
   white = ["#fbf6ee", "#b9b8c2", "#ffffff"];
 // Local joint coordinates let both sides share the same choreography.
 function drawFighter(c, f) {
-  const { person: a, face, x, y, action, progress: p, weapon: w } = f;
+  const { person: a, face, x, y, action, progress: p } = f;
+  const sweep = action === "sweep", high = action === "roundhouse",
+    casting = action === "fireball", flip = action === "flip";
+  const w = sweep || high || casting || flip ? null : f.weapon;
+  const tuck = flip ? ease(0.02, 0.3, p) * (1 - ease(0.68, 0.94, p)) : 0;
+  const pivot = sweep || high ? ease(0, 0.28, p) * (1 - ease(0.59, 1, p)) : 0;
+  const snap = sweep || high ? ease(0.19, 0.41, p) * (1 - ease(0.53, 0.83, p)) : 0;
+  const cast = casting ? ease(0.23, 0.4, p) * (1 - ease(0.55, 1, p)) : 0;
   const [base, shade, light] = skin[a.tone],
     skinColor = skin[a.tone];
   const red = ["red", "sleeves", "long"].includes(a.suit);
@@ -172,9 +246,11 @@ function drawFighter(c, f) {
     hop = clamp(f.y / 80, 0, 1);
   const walk = f.moving ? Math.sin(f.step) : 0;
   const sway = Math.sin(f.time * 3) * 3;
+  const swing = flexibleStrike(f) ? swingPose(w.id === 3, p, sway) : null;
   const hit = f.stun > 0 ? Math.sin(Math.min(1, f.stun / 0.26) * PI) : 0;
   const down = f.down;
-  const dx = ext * (kick ? 6 : 21) - load * 9 - 15 * hit;
+  const pole = w?.shaft != null ? polePose(w, guard, punch, ext, load, sway, hit) : null;
+  const dx = ext * (kick ? 6 : 21) - load * 9 - 15 * hit + 21 * pivot + 15 * cast;
   const dy = crouch * 88 + hop * 10 + sway + Math.abs(walk) * 4 + load * 9;
   c.save();
   c.lineJoin = "round";
@@ -189,6 +265,23 @@ function drawFighter(c, f) {
     c.rotate(-down * 1.49);
   }
   c.translate(0, -150);
+  if (flip) {
+    c.translate(0, -36);
+    c.rotate(2 * PI * ease(0.06, 0.94, p));
+    c.translate(0, 36);
+  }
+  if (snap) {
+    c.save();
+    c.globalAlpha = snap;
+    if (sweep) {
+      poly("#ffd57099", "M-157 118Q18 197 243 90Q95 178-157 118Z");
+      poly("#fff7d5", "M17 154Q136 142 239 92Q169 138 17 154Z");
+    } else {
+      poly("#fff8dc99", "M80 66Q245 11 245-167Q280-8 80 66Z");
+      poly("#fffdf4", "M172 15Q241-47 253-150Q250-42 172 15Z");
+    }
+    c.restore();
+  }
   const hip = [dx, dy];
   function leg(front) {
     const s = front ? 1 : -1;
@@ -197,7 +290,21 @@ function drawFighter(c, f) {
       140 - Math.max(0, s * Math.cos(f.step)) * Math.abs(walk) * 23 - hop * (front ? 62 : 31),
     ];
     let knee = hinge([dx + 19 * s, dy], foot, 81, -s);
-    if (kick && front) {
+    if (flip) {
+      knee = [mix(knee[0], 50 + s * 26, tuck), mix(knee[1], -61 + s * 12, tuck)];
+      foot = [mix(foot[0], -38 + s * 30, tuck), mix(foot[1], 24 + s * 7, tuck)];
+    } else if (sweep && !front) {
+      // Start with the rear heel behind the body, then circle it past the planted foot.
+      foot = [mix(-83 - 70 * pivot, 205, snap), mix(140, 106, pivot)];
+      knee = [mix(knee[0], 114, snap), mix(knee[1], 82, snap)];
+    } else if (high && front) {
+      const chamber = pivot * (1 - snap);
+      knee = [mix(knee[0], 111, pivot), mix(knee[1], -79 - 16 * snap, pivot)];
+      foot = [mix(83, 216, snap) - 25 * chamber, mix(140, -147, snap) - 114 * chamber];
+    } else if (high || sweep) {
+      foot[0] = mix(foot[0], sweep ? 7 : -20, pivot);
+      knee = hinge([dx + 19 * s, dy], foot, 81, -s);
+    } else if (kick && front) {
       const up = Math.sin(PI * Math.min(1, p / 0.86));
       knee = [mix(knee[0], 111, ext * 0.7 + up * 0.3), mix(knee[1], dy - 36, Math.min(1, ext + up * 0.84))];
       foot = [mix(foot[0], 216, ext), mix(foot[1], dy - 54, ext) - up * 55 * (1 - ext)];
@@ -206,7 +313,9 @@ function drawFighter(c, f) {
     c.save();
     c.translate(...foot);
     if (front && kick) c.translate(13 * ext, -7 * ext);
-    c.rotate(front && kick ? -0.78 * ext : 0);
+    if (sweep && !front) c.rotate(PI * snap);
+    if (high && front) c.rotate(-0.98 * pivot);
+    if (front && kick) c.rotate(-0.78 * ext);
     c.scale(front ? 1 : -1, 1);
     const shoe = a.suit === "red" ? "#ed1625" : a.name === "Simu" || a.name === "Best" ? base : "#30333f";
     poly(shoe, "M-19 4L-17 -16L13 -16Q23 -9 37 -6Q52 1 43 10L-19 10Z", 3.8);
@@ -241,10 +350,11 @@ function drawFighter(c, f) {
     poly(black[2], "M-19 -5L-11 -9L12 -4L4 -3L11 1Z");
     c.restore();
   }
-  leg(false);
-  leg(true);
+  leg(sweep);
+  leg(!sweep);
   c.translate(...hip);
-  c.rotate((kick ? -0.31 : 0.13) * ext + 0.16 * crouch - 0.28 * hit - 0.07 * guard);
+  c.rotate((kick ? -0.31 : 0.13) * ext + 0.16 * crouch - 0.28 * hit - 0.07 * guard
+    - (sweep ? 0.68 : 0.53) * pivot + 0.41 * tuck + 0.14 * cast);
   function fist() {
     poly(
       base,
@@ -265,14 +375,34 @@ function drawFighter(c, f) {
     const strike = front && punch ? ext : 0;
     if (!front) c.scale(-1, 1);
     if (w.id === 3 || w.id === 10) {
-      // Flexible weapons unfold from the grip as the hand accelerates.
       const staff = w.id === 3,
         count = staff ? 3 : 9,
         len = staff ? 58 : 20;
+      // Trace the last 50 ms of the tip's arc, even at low frame rates.
+      if (swing && p < 0.85) {
+        let prev;
+        c.save();
+        c.translate(-swing.hand[0], -swing.hand[1]);
+        for (let j = 0; j <= 10; j++) {
+          const t = Math.max(0, p - (10 - j) * 0.005 / f.duration);
+          const pose = swingPose(staff, t, sway);
+          let [tx, ty] = pose.hand;
+          for (let i = 0; i < count; i++) {
+            const angle = linkAngle(staff, i, f.time, t, pose);
+            const length = i === count - 1 ? len : len + 5;
+            tx += length * Math.cos(angle);
+            ty += length * Math.sin(angle);
+          }
+          if (prev) {
+            c.globalAlpha = j * 0.07 * (1 - ease(0.65, 0.85, p));
+            line(staff ? "#ffe6a3" : "#dbf8ff", j * 0.7, ...prev, tx, ty);
+          }
+          prev = [tx, ty];
+        }
+        c.restore();
+      }
       for (let i = 0; i < count; i++) {
-        const idle =
-          i === 0 ? -1.02 : staff ? (i === 1 ? 1.33 : 1.81) : 1.4 + Math.sin(i * 0.56 + f.time * 3) * 0.32;
-        const angle = mix(idle, -0.18 + (0.18 * i) / (count - 1), strike) - load * 0.34;
+        const angle = linkAngle(staff, i, f.time, p, swing) - (swing ? 0 : load * 0.34);
         const start = i === 0 ? -15 : 0;
         c.save();
         c.rotate(angle);
@@ -286,7 +416,9 @@ function drawFighter(c, f) {
         c.translate((len + 5) * Math.cos(angle), (len + 5) * Math.sin(angle));
       }
     } else {
-      c.rotate(front ? -0.33 + (punch ? strike * 0.97 - load * 0.52 : 0) - guard * 0.38 : 0.06 + ext * 0.46);
+      if (pole) c.rotate(pole.angle - w.shaft);
+      else if (!front && w === drumsticks) c.rotate(guard ? -1.08 : -0.22 + ext * 0.46);
+      else c.rotate(front ? -0.33 + (punch ? strike * 0.97 - load * 0.52 : 0) - guard * 0.38 : 0.06 + ext * 0.46);
       c.scale(w.size / 1254, w.size / 1254);
       c.translate(front ? -w.u * 1254 : -w.pair.x, front ? -w.v * 1254 : -w.pair.y);
       if (w.pair) c.clip(front ? w.pair.front : w.pair.back);
@@ -307,24 +439,32 @@ function drawFighter(c, f) {
     if (guard) {
       hand = front ? [64, -171] : [37, -151];
     }
-    const extension = !w
-      ? 179
-      : w.id === 10
-        ? 60
-        : w.id === 3
-          ? 94
-          : w.id === 6
-            ? 153
-            : w.id === 7
-              ? 126
-              : 94;
-    if (front && punch)
+    if (casting) {
+      hand = front ? [49 + cast * 81, -94] : [29 + cast * 59, -42];
+    } else if (flip) {
+      hand = [mix(hand[0], front ? 53 : 17, tuck), mix(hand[1], -41, tuck)];
+    } else if (sweep || high) {
+      const target = front ? [88, -135] : sweep ? [-105, 6] : [-115, -63];
+      hand = [mix(hand[0], target[0], pivot), mix(hand[1], target[1], pivot)];
+    } else if (pole) {
+      hand = front ? pole.lead : pole.rear;
+    } else if (front && swing) {
+      hand = swing.hand;
+    } else if (front && punch) {
+      const extension = !w ? 179 : w === drumsticks ? 138 : w.id === 6 ? 153 : w.id === 7 ? 126 : 94;
       hand = [mix(hand[0], extension, ext) - load * 32, mix(hand[1], -145, ext) + load * 18];
-    if (!front && kick) hand = [hand[0] - ext * 45, hand[1] + ext * 70];
-    hand[0] -= hit * 26;
-    hand[1] += hit * 30;
+    }
+    if (!pole) {
+      if (!front && kick) hand = [hand[0] - ext * 45, hand[1] + ext * 70];
+      hand[0] -= hit * 26;
+      hand[1] += hit * 30;
+    }
     let elbow = hinge(shoulder, hand, 67, front ? 1 : -1);
-    if (!front) elbow = [-80 + guard * 70 - ext * 8, -62 - guard * 20];
+    if (!front && !casting && !flip) {
+      elbow = pole
+        ? [hand[0] * 0.64 - 52, -53 + (hand[1] + 83) * 0.35]
+        : [-80 + guard * 70 - ext * 8, -62 - guard * 20];
+    }
     if (guard && front) elbow = [75, -86];
     segment(shoulder, elbow, 20, 15, skinColor);
     if (sleeves)
@@ -352,16 +492,20 @@ function drawFighter(c, f) {
       poly(trim, "M5 -23Q-17 0 6 23L-4 23Q-23 0 -5 -23Z", 2);
       c.restore();
     }
+    if (pole) {
+      if (!front) poleGrip(false);
+      return;
+    }
     c.save();
     c.translate(...hand);
     if (w && (front || w.pair)) drawWeapon(front);
-    c.rotate(front && punch ? ext * 1.25 : 0);
+    c.rotate(front && swing ? swing.grip + 1.02 : front && punch ? ext * 1.25 : 0);
     if (
       front &&
       !w &&
       !punch &&
       !guard &&
-      ["Sifu", "Simu", "Clarke", "Lincoln", "Bullock", "Frisby"].includes(a.name)
+      (casting || ["Sifu", "Simu", "Clarke", "Lincoln", "Bullock", "Frisby"].includes(a.name))
     ) {
       poly(
         base,
@@ -375,7 +519,15 @@ function drawFighter(c, f) {
     } else fist();
     c.restore();
   }
-  if (!guard) arm(true);
+  function poleGrip(front) {
+    c.save();
+    c.translate(...(front ? pole.lead : pole.rear));
+    if (front) drawWeapon(true);
+    c.rotate(pole.angle + 0.75);
+    fist();
+    c.restore();
+  }
+  if (!guard || pole) arm(true);
   const heavy = ["Peter", "Frisby", "Bullock"].includes(a.name);
   c.save();
   c.scale(heavy ? 1.18 : 1, 1);
@@ -418,6 +570,8 @@ function drawFighter(c, f) {
     }
   }
   c.restore();
+  // Keep the pole above the coat but the spear tassel behind the face.
+  if (pole) poleGrip(true);
   // Cut at the jaw line to retain each painted face and hairstyle.
   c.save();
   c.translate(5, -175);
@@ -448,7 +602,7 @@ function drawFighter(c, f) {
   c.drawImage(a.art, 0, 0);
   c.restore();
   arm(false);
-  if (guard) arm(true);
+  if (guard && !pole) arm(true);
   c.restore();
   if (guard) {
     c.save();

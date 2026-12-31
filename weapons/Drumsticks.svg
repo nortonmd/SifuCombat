@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1254" height="1254" viewBox="0 0 1254 1254">
+  <defs>
+    <linearGradient id="maple" x2="0" y2="1">
+      <stop stop-color="#efa448"/><stop offset=".22" stop-color="#fff0af"/>
+      <stop offset=".53" stop-color="#ffcd76"/><stop offset=".74" stop-color="#e6933e"/>
+      <stop offset="1" stop-color="#ac531b"/>
+    </linearGradient>
+    <g id="stick" stroke="#1b1115" stroke-linejoin="round">
+      <path fill="url(#maple)" stroke-width="12" d="M22-39Q-4-37-4 0T22 39H807Q963 39 1161 15C1173 14 1186 34 1215 34Q1256 34 1256 0T1215-34C1186-34 1173-14 1161-15Q963-39 807-39Z"/>
+      <path stroke="#fff6c7" stroke-linecap="round" stroke-width="8" d="M36-24H747M1198-16L1220-20"/>
+      <path fill="#26232a" stroke-width="7" d="M87-38H345V38H87Z"/>
+      <path stroke="#67636a" stroke-width="8" d="M94 32L130-32M139 32L175-32M184 32L220-32M229 32L265-32M274 32L310-32"/>
+      <path stroke="#ed3929" stroke-width="26" d="M89-36V36M342-36V36"/>
+      <path stroke="#623117" stroke-width="11" d="M382-36V36M409-36V36"/>
+    </g>
+  </defs>
+  <use href="#stick" transform="translate(112 966) rotate(-45)"/>
+  <use href="#stick" transform="translate(290 1144) rotate(-45)"/>
+</svg>

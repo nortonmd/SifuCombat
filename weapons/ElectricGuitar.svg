@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1254" height="1254" viewBox="0 0 1254 1254">
+  <defs>
+    <linearGradient id="lacquer" x1="0" y1="0" x2=".25" y2="1">
+      <stop stop-color="#ff7656"/><stop offset=".26" stop-color="#ff302b"/>
+      <stop offset=".62" stop-color="#ce0d28"/><stop offset="1" stop-color="#640b2d"/>
+    </linearGradient>
+    <linearGradient id="metal" x2="0" y2="1">
+      <stop stop-color="#6d798c"/><stop offset=".36" stop-color="#fff"/>
+      <stop offset=".65" stop-color="#c2d0e0"/><stop offset="1" stop-color="#637183"/>
+    </linearGradient>
+    <g id="tuner" fill="url(#metal)" stroke="#131221" stroke-width="6">
+      <path d="M-6-38V-69H6V-38Z"/><rect x="-18" y="-88" width="36" height="28" rx="8"/>
+      <circle cy="-25" r="11"/>
+    </g>
+    <g id="pickup" stroke="#11101c" stroke-width="8">
+      <rect x="-31" y="-80" width="62" height="160" rx="12" fill="url(#metal)"/>
+      <path d="M-6-66V66M10-66V66" stroke-width="10"/>
+    </g>
+    <g id="pegs"><use href="#tuner" x="51"/><use href="#tuner" x="107"/><use href="#tuner" x="163"/></g>
+  </defs>
+  <g transform="translate(86 1168) rotate(-45)" stroke="#110e1b" stroke-width="15" stroke-linejoin="round">
+    <path fill="url(#lacquer)" d="M207-41L173-62H44L5-39L21 0L5 39L44 62H173L207 41Z"/>
+    <use href="#pegs"/><use href="#pegs" transform="scale(1 -1)"/>
+    <path fill="url(#lacquer)" d="M928-47Q975-125 862-143Q753-160 784-208C875-271 1015-148 1107-206C1318-347 1496-224 1496 0C1496 219 1350 304 1182 226C1018 142 967 277 849 215Q806 179 901 151Q995 126 940 47Z"/>
+    <path fill="none" stroke="#ffac7b" stroke-width="15" stroke-linecap="round" d="M813-204Q885-224 986-185M1134-199Q1343-327 1432-157"/>
+    <path fill="#ffeec5" stroke-width="9" d="M917-61Q1023-107 995-151Q1084-105 1162-155C1223-194 1266-137 1241-103Q1210-43 1271 102Q1276 146 1172 120Q1085 99 961 178Q1035 74 923 64Z"/>
+    <path fill="#312336" stroke-width="14" d="M202-43L971-62V62L202 43Z"/>
+    <path stroke="#edb960" stroke-width="6" d="M208-40L965-57M208 40L965 57"/>
+    <path stroke="url(#metal)" stroke-width="9" d="M211-39V39M280-39V39M350-40V40M412-42V42M470-43V43M525-45V45M577-46V46M626-47V47M673-49V49M716-49V49M757-50V50M796-51V51M833-52V52M868-53V53M901-54V54M932-55V55"/>
+    <path stroke="#fff1cf" stroke-linecap="round" stroke-width="17" d="M380 0h1M498 0h1M601 0h1M695 0h1M814-27h1M814 27h1"/>
+    <use href="#pickup" x="1031"/><use href="#pickup" x="1152"/>
+    <rect x="1241" y="-73" width="49" height="146" rx="10" fill="url(#metal)" stroke-width="10"/>
+    <path stroke="#fdf3da" stroke-width="3" d="M180-26L1260-48M180-16L1260-29M180-5L1260-10M180 5L1260 10M180 16L1260 29M180 26L1260 48"/>
+    <g fill="url(#metal)" stroke-width="10">
+      <circle cx="1301" cy="145" r="25"/><circle cx="1382" cy="102" r="25"/>
+    </g>
+    <path fill="#ffdd6c" stroke-width="7" d="M1328-166L1280-83H1331L1310-16L1406-119H1350L1382-166Z"/>
+  </g>
+</svg>

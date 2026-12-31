@@ -2,6 +2,14 @@
 const $ = (id) => document.getElementById(id),
   pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const icon = (id) => '<svg aria-hidden="true"><use href="#' + id + '"/></svg>';
+const specials = {
+  sweep: { key: "S", label: "Reverse sweep", duration: 0.67, reach: 242, height: 48, damage: 13 },
+  roundhouse: { key: "R", label: "Roundhouse kick", duration: 0.73, reach: 265, height: 300, damage: 18 },
+  fireball: { key: "F", label: "Fireball", duration: 0.74, height: 209, damage: 12 },
+  flip: { key: "J", label: "Forward flip", duration: 0.98 },
+};
+const specialKeys = new Map(Object.entries(specials).map(([kind, move]) => ["Key" + move.key, kind]));
+const doubleTapMs = 300;
 const keys = [
   ["← →", "Move"],
   ["↑", "Jump"],
@@ -10,6 +18,7 @@ const keys = [
   ["Shift Space", "Kick"],
   ["Shift Shift", "Block"],
   ["Esc", "Pause"],
+  ...Object.values(specials).map(({ key, label }) => [key + " " + key, label]),
 ];
 const caps = (k) =>
   k
@@ -155,6 +164,10 @@ function changeSide(n) {
 function selectFighter(person) {
   if (chosen[side] !== person) {
     chosen[side] = person;
+    if (preferred && !playerWeapons().includes(preferred)) {
+      preferred = null;
+      updateGear();
+    }
     showFighters();
   }
 }
@@ -204,6 +217,9 @@ $("randomCPU").onclick = () => {
   showFighters();
 };
 showFighters();
+function playerWeapons() {
+  return chosen[0].name === "Armstrong" ? armstrongGear : gear;
+}
 function updateGear() {
   $("weapons").setAttribute("aria-checked", armed);
   $("weaponChoice").hidden = !armed;
@@ -244,16 +260,18 @@ function dialog(title, html, kind = "", close = true) {
   if (!modal.open) modal.showModal();
 }
 function weaponMenu() {
+  const choices = playerWeapons();
   dialog(
     "Select weapon",
     '<p>Your opponent draws a random weapon. Choose yours below.</p><div class="grid">' +
-      gear
+      choices
         .map(
-          (w, i) =>
+          (w) =>
             '<button class="choice ' +
+            (gear.includes(w) ? "" : "exclusive ") +
             (preferred === w ? "on" : "") +
             '" data-index="' +
-            i +
+            w.id +
             '"><img alt="" src="' +
             w.art.src +
             '">' +
@@ -271,7 +289,7 @@ function weaponMenu() {
     updateGear();
     closeModal();
   }
-  modal.querySelectorAll(".choice").forEach((b) => (b.onclick = () => choose(gear[b.dataset.index])));
+  modal.querySelectorAll(".choice").forEach((b, i) => (b.onclick = () => choose(choices[i])));
   $("shuffleGear").onclick = () => choose(null);
 }
 function closeModal() {
@@ -299,9 +317,10 @@ $("guide").onclick = () => {
     keys
       .map(([k, l]) => '<div class="keyrow"><span>' + l + "</span><div>" + caps(k) + "</div></div>")
       .join("") +
-      '<p>Double-tap Shift to block. Hold the second tap to keep guarding. Crouch under high strikes and jump over low kicks.</p><p>Win two rounds by knockout or by having more health when time runs out.</p><button class="primary" id="ok">' +
+      '<p>Double-tap a letter on the ground for a special move. Double-tap Shift to block and hold the second tap to keep guarding.</p><p>Win two rounds by knockout or by having more health when time runs out.</p><button class="primary" id="ok">' +
       (active ? "Resume" : "Got it") +
       "</button>",
+    "controls",
   );
   $("ok").onclick = closeModal;
 };
@@ -345,17 +364,20 @@ let pair = [],
   freeze = 0,
   shake = 0,
   particles = [],
+  fireballs = [],
   winner = -1,
   raf,
   job = 0;
 const held = new Set();
 let previousShift = -Infinity,
+  lastTap = null,
   blockUntil = 0,
   guardKey = null,
   queued = null;
 function resetInput() {
   held.clear();
   previousShift = -Infinity;
+  lastTap = null;
   guardKey = null;
   blockUntil = 0;
   queued = null;
@@ -366,6 +388,7 @@ function startRound() {
   phaseTime = 1.65;
   freeze = shake = 0;
   particles = [];
+  fireballs = [];
   winner = -1;
   resetInput();
   $("callout").hidden = false;
@@ -413,7 +436,7 @@ async function begin() {
   paused = false;
   cancelAnimationFrame(raf);
   resetInput();
-  const w = armed ? [preferred || pick(gear), pick(gear)] : [null, null];
+  const w = armed ? [preferred || pick(playerWeapons()), pick(gear)] : [null, null];
   pair = chosen.map((person, i) => ({ person, weapon: w[i], wins: 0 }));
   phase = "loading";
   $("fight").firstChild.textContent = "Loading ";
@@ -470,6 +493,7 @@ function paintHUD() {
     clock.lastElementChild.textContent = "Round " + round;
 }
 function finish() {
+  fireballs = [];
   phase = "end";
   phaseTime = 1.75;
   resetInput();
@@ -514,11 +538,19 @@ function jump(f) {
 }
 function attack(f, kind) {
   if (f.action || f.stun || f.guard) return;
+  const special = specials[kind];
+  if (special && (f.y || f.vy > 0)) return;
   f.action = kind;
   f.progress = 0;
   f.connected = false;
-  f.duration = kind === "kick" ? 0.59 : f.weapon ? 0.54 : 0.395;
-  fx("swing");
+  f.duration = special?.duration ?? (kind === "kick" ? 0.59 : f.weapon ? 0.54 : 0.395);
+  if (kind === "flip") f.vy = 1005;
+  fx(kind === "flip" ? "jump" : "swing");
+}
+function playerMove(kind) {
+  const f = pair[0];
+  if (f.action || f.stun) queued = { kind, remaining: 0.15 };
+  else attack(f, kind);
 }
 const shift = (k) => k === "ShiftLeft" || k === "ShiftRight";
 document.addEventListener("keydown", (e) => {
@@ -536,16 +568,27 @@ document.addEventListener("keydown", (e) => {
     if (!e.repeat) pause();
     return;
   }
-  if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(key) && !shift(key)) return;
+  const special = specialKeys.get(key);
+  if (special && (e.metaKey || e.ctrlKey || e.altKey)) return;
+  if (!special && !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(key) && !shift(key)) return;
   e.preventDefault();
   if (phase === "intro" && key.startsWith("Arrow") && key !== "ArrowUp") held.add(key);
   if (phase !== "fight" || e.repeat) return;
+  if (special) {
+    const now = performance.now();
+    if (lastTap?.key === key && now - lastTap.time < doubleTapMs) {
+      lastTap = null;
+      playerMove(special);
+    } else lastTap = { key, time: now };
+    return;
+  }
+  lastTap = null;
   held.add(key);
   const f = pair[0];
   if (key === "ArrowUp") jump(f);
   if (shift(key)) {
     const now = performance.now();
-    if (now - previousShift < 300) {
+    if (now - previousShift < doubleTapMs) {
       guardKey = key;
       blockUntil = now + 410;
       previousShift = -Infinity;
@@ -559,9 +602,7 @@ document.addEventListener("keydown", (e) => {
       blockUntil = 0;
       f.guard = false;
     }
-    const kind = kick ? "kick" : "punch";
-    if (f.action || f.stun) queued = { kind, remaining: 0.15 };
-    else attack(f, kind);
+    playerMove(kick ? "kick" : "punch");
   }
 });
 document.addEventListener("keyup", (e) => {
@@ -576,6 +617,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden && active) pause();
 });
 function reach(f, kind) {
+  if (specials[kind]) return specials[kind].reach ?? 0;
   return kind === "kick" ? 244 : f.weapon ? 248 + f.weapon.reach : 219;
 }
 function ai(f, other, dt) {
@@ -587,12 +629,16 @@ function ai(f, other, dt) {
   if (f.think <= 0) {
     const random = Math.random;
     f.think = [0.25, 0.155, 0.094][level] * (0.8 + random() * 0.55);
-    const danger = other.action && dist < reach(other, other.action) + 38;
+    const incoming = fireballs.some((ball) => {
+      const gap = (f.x - ball.x) * ball.face;
+      return gap > 0 && gap < 210;
+    });
+    const danger = incoming || (other.action && dist < reach(other, other.action) + 38);
     const range = other.duck > 0.35 ? reach(f, "kick") : reach(f, "punch");
     f.move = dist > range - 26 ? 1 : dist < 144 ? -0.8 : 0;
     if (!f.stun && !f.action) {
       if (danger && random() < [0.16, 0.38, 0.6][level]) {
-        if (other.action === "punch" && random() < 0.4) f.dodge = 0.29;
+        if (!incoming && ["punch", "roundhouse"].includes(other.action) && random() < 0.4) f.dodge = 0.29;
         else f.defend = 0.3;
       } else if (f.cool <= 0 && f.defend <= 0 && dist < Math.max(238, range - 9)) {
         const canKick = dist < reach(f, "kick");
@@ -616,10 +662,15 @@ function moveFighter(f, motion, dt) {
   f.flash = Math.max(0, f.flash - dt);
   f.gap -= dt;
   f.guard = Boolean(block && !f.stun && !f.action && !f.y);
-  const ducking = lower && !f.y && !f.action && !f.stun && !f.guard;
+  const ducking = f.action === "sweep" || (lower && !f.y && !f.action && !f.stun && !f.guard);
   f.duck = clamp(f.duck + (ducking ? 1 : -1) * dt * 9, 0, 1);
   if (f.action) {
     f.progress += dt / f.duration;
+    if (f.action === "fireball" && !f.connected && f.progress >= 0.4) {
+      f.connected = true;
+      fireballs.push({ x: f.x + f.face * 135, face: f.face, age: 0 });
+      fx("swing");
+    }
     if (f.progress >= 1) {
       f.action = "";
       f.progress = 0;
@@ -630,7 +681,8 @@ function moveFighter(f, motion, dt) {
   f.step += dt * 10;
   f.time += dt;
   const speed = f === pair[0] ? 308 : [170, 216, 268][level];
-  f.x += dt * (dir * speed + f.vx);
+  const flipSpeed = f.action === "flip" ? f.face * 390 : 0;
+  f.x += dt * (dir * speed + f.vx + flipSpeed);
   f.vx *= Math.exp(-9 * dt);
   f.vy -= 2030 * dt;
   f.y += f.vy * dt;
@@ -641,19 +693,41 @@ function moveFighter(f, motion, dt) {
   f.x = clamp(f.x, 124, 1156);
 }
 function resolveHit(f, g) {
-  if (!f.action || f.progress < 0.37 || f.progress > 0.56 || f.connected || g.health <= 0 || f.health <= 0)
-    return;
-  const punch = f.action === "punch",
-    weapon = punch && f.weapon;
+  if (!f.action || f.connected || g.health <= 0 || f.health <= 0) return;
+  if (f.action === "fireball" || f.action === "flip") return;
+  // Only the forward pass can connect. The whip takes longer to uncoil.
+  if (flexibleStrike(f)) {
+    const contact = f.weapon.id === 3 ? 0.39 : 0.43;
+    if (f.progress < contact || f.progress > contact + 0.08) return;
+  } else if (f.progress < 0.37 || f.progress > 0.56) return;
   const dist = (g.x - f.x) * f.face;
-  const height = 275 + f.y - (punch ? 0 : 70);
-  if (dist < 0 || dist > reach(f, f.action) || height > g.y + 350 - g.duck * 110 || height < g.y + 36) return;
+  const height = f.y + (specials[f.action]?.height ?? (f.action === "punch" ? 275 : 205));
+  if (dist < 0 || dist > reach(f, f.action) || !atHeight(g, height)) return;
   f.connected = true;
+  impact(f, g, f.action, height, f.face);
+}
+function atHeight(f, height) {
+  return height <= f.y + 350 - f.duck * 110 && height >= f.y + 36;
+}
+function moveFireballs(dt, player, opponent) {
+  fireballs = fireballs.filter((ball) => {
+    ball.age += dt;
+    ball.x += ball.face * 740 * dt;
+    const height = specials.fireball.height;
+    if (opponent.health > 0 && Math.abs(opponent.x - ball.x) < 58 && atHeight(opponent, height)) {
+      impact(player, opponent, "fireball", height, ball.face);
+      return false;
+    }
+    return ball.x > -70 && ball.x < 1350;
+  });
+}
+function impact(f, g, kind, height, face) {
+  const punch = kind === "punch", weapon = punch && f.weapon;
   const guard = g.guard;
-  const amount = guard ? 0 : weapon ? 15 : punch ? 11 : 14;
-  g.health = Math.max(0, g.health - amount);
-  g.vx = f.face * (guard ? 140 : weapon ? 455 : punch ? 304 : 407);
-  f.vx = -f.face * (guard ? 127 : 51);
+  const amount = specials[kind]?.damage ?? (weapon ? 15 : punch ? 11 : 14);
+  if (!guard) g.health = Math.max(0, g.health - amount);
+  g.vx = face * (guard ? 140 : weapon ? 455 : punch ? 304 : 407);
+  if (kind !== "fireball") f.vx = -face * (guard ? 127 : 51);
   if (!guard) {
     g.stun = punch && !weapon ? 0.2 : 0.25;
     g.flash = 0.115;
@@ -663,7 +737,7 @@ function resolveHit(f, g) {
     f.gap = 0.89;
     g.combo = 0;
   }
-  const px = g.x - f.face * (guard ? 90 : 32),
+  const px = g.x - face * (guard ? 90 : 32),
     py = 613 - height;
   for (let j = 0; j < 17; j++) {
     const angle = Math.random() * PI * 2,
@@ -778,10 +852,43 @@ function update(dt) {
   }
   if (!me.action) me.face = dir;
   if (!cpu.action) cpu.face = -dir;
+  moveFireballs(dt, me, cpu);
   resolveHit(me, cpu);
   resolveHit(cpu, me);
   if (timer <= 0 || !me.health || !cpu.health) finish();
   paintHUD();
+}
+function drawFireball(c, x, face, age, size = 1) {
+  c.save();
+  c.translate(x, 613 - specials.fireball.height);
+  c.scale(face * size, size);
+  const glow = c.createRadialGradient(0, 0, 7, 0, 0, 68);
+  glow.addColorStop(0, "#fffab8");
+  glow.addColorStop(0.43, "#ff651abf");
+  glow.addColorStop(1, "#ff330000");
+  c.fillStyle = glow;
+  c.fillRect(-68, -68, 136, 136);
+  for (let i = 0; i < 9; i++) {
+    const t = (age * 4 + i / 9) % 1;
+    c.fillStyle = i % 2 ? "#ffe483" : "#ff6a0b";
+    c.fillRect(-115 * t, Math.sin(17 * i) * (22 + 18 * t), 10 * (1 - t), 3);
+  }
+  for (const color of ["#e72b0c", "#ff970a", "#fff47d", "#fffef2"]) {
+    const flicker = Math.sin(age * 41) * 9;
+    c.fillStyle = color;
+    c.beginPath();
+    c.arc(0, 0, 28, -PI / 2, PI / 2);
+    c.quadraticCurveTo(-23, 26, -63, 9 + flicker);
+    c.lineTo(-37, 9);
+    c.lineTo(-104 + flicker, -8);
+    c.quadraticCurveTo(-47, -2, -29, -12);
+    c.lineTo(-61, -26 + flicker);
+    c.lineTo(0, -28);
+    c.fill();
+    c.translate(5, 0);
+    c.scale(0.68, 0.77);
+  }
+  c.restore();
 }
 function draw() {
   const c = ctx;
@@ -802,6 +909,12 @@ function draw() {
       c.restore();
     } else drawFighter(c, f);
   }
+  const player = pair[0];
+  if (player.action === "fireball" && !player.connected) {
+    const charge = ease(0, 0.4, player.progress);
+    drawFireball(c, player.x + player.face * (60 + 75 * charge ** 3), player.face, player.time, charge);
+  }
+  for (const ball of fireballs) drawFireball(c, ball.x, ball.face, ball.age);
   for (const p of particles) {
     c.globalAlpha = clamp(p.t * 7, 0, 1);
     if (p.text) {

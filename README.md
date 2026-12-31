@@ -21,9 +21,15 @@ To play offline, download the repository as a ZIP, extract the entire folder, an
 | Space | Punch or strike with your weapon |
 | Shift + Space | Kick |
 | Shift twice quickly | Block. Hold the second press to keep blocking. |
+| S twice | Reverse sweep. Strike low to catch a crouching opponent. |
+| R twice | Roundhouse kick. Aim high for extra damage. |
+| F twice | Fireball. Launch a projectile toward the opponent. |
+| J twice | Forward flip. Close the distance or vault over a nearby opponent. |
 | Esc | Pause or resume |
 
 Tap Space for each strike. Crouch under high attacks or jump over kicks. A successful block prevents damage and pushes the fighters apart.
+
+For a special move, tap the same letter twice within 300 milliseconds while on the ground. These moves work with or without weapons. Your fighter puts their weapon away for the move and draws it again afterward.
 
 ## Scoring
 

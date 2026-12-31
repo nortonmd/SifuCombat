@@ -644,6 +644,29 @@ dialog.gear {
   object-fit: contain;
   filter: drop-shadow(0 3px 4px #000);
 }
+.choice.exclusive {
+  grid-column: span 2;
+  flex-direction: row;
+  background: linear-gradient(115deg, #d38a342b, #bc492116);
+  border-color: #ffc97770;
+  color: #ffdf9a;
+  padding: 4px;
+}
+.choice.exclusive img {
+  width: 30%;
+  height: clamp(44px, 8vh, 80px);
+}
+@media (min-width: 701px) and (max-height: 900px) {
+  dialog.gear:has(.exclusive) {
+    padding-block: 22px;
+  }
+  .grid:has(.exclusive) .choice:not(.exclusive) {
+    padding-block: 6px;
+  }
+  .grid:has(.exclusive) .choice:not(.exclusive) img {
+    height: 10vh;
+  }
+}
 .choice.on {
   border-color: #ff583b;
   background: #9d2c1c60;
@@ -654,6 +677,15 @@ dialog.gear {
   align-items: center;
   min-height: 44px;
   border-bottom: 1px solid #fff2;
+}
+dialog.controls {
+  padding-block: 24px;
+}
+.controls .keyrow {
+  min-height: clamp(32px, 4.6vh, 44px);
+}
+.controls .keyrow:nth-last-of-type(-n + 4) {
+  color: #ffcd83;
 }
 kbd {
   font: 700 15px Cond;
@@ -668,6 +700,7 @@ kbd {
   min-width: 26px;
 }
 #play {
+  --key-height: 46px;
   height: calc(100svh - var(--header));
   display: flex;
   flex-direction: column;
@@ -677,7 +710,7 @@ kbd {
   overflow: hidden;
 }
 #screen {
-  width: min(100%, (100svh - var(--header) - 46px) * 16/9);
+  width: min(100%, (100svh - var(--header) - var(--key-height)) * 16/9);
   aspect-ratio: 16/9;
   position: relative;
   container-type: size;
@@ -787,15 +820,35 @@ kbd {
 }
 #keys {
   justify-content: center;
-  gap: 2.2vw;
-  font: 700 clamp(12px, 1.2vw, 19px) Cond;
+  gap: 1vw;
+  font: 700 clamp(12px, 1vw, 17px) Cond;
   text-transform: uppercase;
   color: #c5c6cb;
-  height: 46px;
+  height: var(--key-height);
   flex-shrink: 0;
 }
 #keys span {
-  gap: 0.45em;
+  gap: 0.32em;
+  white-space: nowrap;
+}
+#keys span:nth-last-child(-n + 4) {
+  color: #ffcd83;
+}
+#keys kbd {
+  font-size: 1em;
+  min-width: 1.55em;
+  padding: 2px 0.36em;
+}
+@media (min-width: 701px) and (max-width: 1279px) {
+  #play {
+    --key-height: 68px;
+  }
+  #keys {
+    flex-wrap: wrap;
+    align-content: center;
+    max-width: 740px;
+    gap: 8px 14px;
+  }
 }
 #callout {
   position: absolute;
@@ -907,6 +960,9 @@ kbd {
   }
   .grid {
     grid-template-columns: repeat(3, 1fr);
+  }
+  .choice.exclusive {
+    grid-column: 1 / -1;
   }
   #screen {
     width: min(100%, (100svh - var(--header)) * 16/9);
