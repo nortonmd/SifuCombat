@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1254" height="1254" viewBox="0 0 1254 1254">
+  <title>Police nightstick with side handle</title>
+  <defs>
+    <linearGradient id="baton" x2="0" y2="1">
+      <stop stop-color="#111724"/>
+      <stop offset=".14" stop-color="#8393a8"/>
+      <stop offset=".27" stop-color="#3d495e"/>
+      <stop offset=".46" stop-color="#202938"/>
+      <stop offset=".76" stop-color="#10131d"/>
+      <stop offset="1" stop-color="#303a4e"/>
+    </linearGradient>
+    <g id="handle" stroke-linejoin="round">
+      <path d="M0-58H352V58H0Z" fill="url(#baton)" stroke-width="13"/>
+      <path d="M55-53V53M100-53V53M145-53V53M190-53V53M235-53V53M280-53V53M325-53V53" stroke-width="15"/>
+      <rect x="-20" y="-76" width="66" height="152" rx="23" fill="url(#baton)" stroke-width="14"/>
+      <path d="M-6-48Q-5-62 8-62H25" stroke="#dce5ef" stroke-width="8" fill="none"/>
+    </g>
+  </defs>
+  <g transform="translate(105 1149) rotate(-45)" stroke="#090b13" stroke-linejoin="round">
+    <use href="#handle" transform="translate(32 0)"/>
+    <use href="#handle" transform="translate(512 400) rotate(-90)"/>
+    <path d="M350-67H601L1440-58Q1483-58 1483-13V13Q1483 58 1440 58L601 67H350Z" fill="url(#baton)" stroke-width="16"/>
+    <path d="M590-45L1428-39Q1452-39 1458-19" fill="none" stroke="#d7e4f4" stroke-width="10" stroke-linecap="round"/>
+    <path d="M645 46L1433 39" stroke="#677286" stroke-width="6"/>
+    <rect x="350" y="-82" width="67" height="164" rx="14" fill="url(#baton)" stroke-width="14"/>
+    <circle cx="512" cy="0" r="48" fill="#131823" stroke-width="9"/>
+    <circle cx="512" cy="0" r="26" fill="#758196" stroke-width="7"/>
+    <path d="M499 0H525" stroke-width="9"/>
+    <path d="M600-57V57M1416-50V50" stroke-width="11"/>
+  </g>
+</svg>

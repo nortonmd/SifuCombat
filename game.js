@@ -242,7 +242,9 @@ $("randomCPU").onclick = () => {
 };
 showFighters();
 function playerWeapons() {
-  return chosen[0].name === "Armstrong" ? armstrongGear : gear;
+  const name = chosen[0].name;
+  if (name === "Montgomery" || name === "Bullock") return officerGear;
+  return name === "Armstrong" ? armstrongGear : gear;
 }
 function updateGear() {
   $("weapons").setAttribute("aria-checked", armed);

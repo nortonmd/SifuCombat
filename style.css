@@ -654,8 +654,11 @@ dialog.gear {
   padding: 4px;
 }
 .choice.exclusive img {
-  width: 30%;
+  width: min(30%, 90px);
   height: clamp(44px, 8vh, 80px);
+}
+.choice.exclusive:first-child:has(+ .choice:not(.exclusive)) {
+  grid-column: 1 / -1;
 }
 @media (min-width: 701px) and (max-height: 900px) {
   dialog.gear:has(.exclusive) {

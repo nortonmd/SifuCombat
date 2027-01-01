@@ -63,7 +63,9 @@ function weapon(id, name, file, reach, u, v, size, slope) {
 }
 const drumsticks = weapon(12, "Drumsticks", "Drumsticks.svg", 18, 282 / 1254, 796 / 1254, 150);
 const guitar = weapon(13, "Electric Guitar", "ElectricGuitar.svg", 40, 606 / 1254, 648 / 1254, 249, -1);
+const nightstick = weapon(14, "Police Nightstick", "PoliceNightstick.svg", 24, 268 / 1254, 986 / 1254, 160);
 const armstrongGear = [drumsticks, guitar, ...gear];
+const officerGear = [nightstick, ...gear];
 // Split paired artwork along the transparent space between the two blades.
 // The second grip and the clip paths are in the source image's pixel coordinates.
 function splitPair(item, x, y, boundary) {

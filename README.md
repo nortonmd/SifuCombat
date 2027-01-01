@@ -11,6 +11,8 @@ To play offline, download the repository as a ZIP, extract the entire folder, an
 3. For armed combat, turn on **Weapons**. Pick a weapon or select **Random weapon**. The computer draws its own weapon. Random choices for weapons are made when a match starts and last through all its rounds.
 4. Choose Easy, Normal, or Hard and press **Fight**.
 
+Montgomery and Bullock can choose the **Police Nightstick**. Armstrong can choose **Drumsticks** or **Electric Guitar**. These extra weapons also appear in the random draw for the matching Player 1 fighter. The CPU draws from the 12 standard weapons.
+
 ## Controls
 
 | Key | Action |
